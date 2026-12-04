@@ -32,6 +32,17 @@ describe("joinURL", () => {
       expect(joinURL(...(t.input as any[]))).toBe(t.out);
     });
   }
+
+  test("passes absolute and protocol-relative segments through unchanged", () => {
+    expect(joinURL("/app", "//cdn.example.com/asset.js")).toBe(
+      "//cdn.example.com/asset.js",
+    );
+    expect(joinURL("/app/", "//cdn.example.com")).toBe("//cdn.example.com");
+    expect(joinURL("/app", "mailto:a@b")).toBe("mailto:a@b");
+    expect(joinURL("/app", "https://cdn.example.com/asset.js")).toBe(
+      "https://cdn.example.com/asset.js",
+    );
+  });
 });
 
 describe("joinRelativeURL", () => {

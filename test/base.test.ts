@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { withBase, withoutBase } from "../src";
+import { joinURL, withBase, withoutBase } from "../src";
 
 describe("withBase", () => {
   const tests = [
@@ -13,6 +13,26 @@ describe("withBase", () => {
     { base: "/base/", input: "/base/a", out: "/base/a" },
     { base: "/base/", input: "https://test.com", out: "https://test.com" },
     { base: "/", input: "https://test.com", out: "https://test.com" },
+    {
+      base: "/app",
+      input: "//cdn.example.com/asset.js",
+      out: "//cdn.example.com/asset.js",
+    },
+    {
+      base: "/app/",
+      input: "//cdn.example.com",
+      out: "//cdn.example.com",
+    },
+    {
+      base: "/",
+      input: "//cdn.example.com/path",
+      out: "//cdn.example.com/path",
+    },
+    {
+      base: "/app",
+      input: "mailto:a@b",
+      out: "mailto:a@b",
+    },
     {
       base: "/admin/",
       input: "/admin-dashboard",
@@ -36,6 +56,17 @@ describe("withBase", () => {
       expect(withBase(t.input, t.base)).toBe(t.out);
     });
   }
+
+  test("server joinURL and client withBase use the same absolute URL rules", () => {
+    const base = "/app";
+    const protocolRelative = "//cdn.example.com/asset.js";
+
+    expect(joinURL(base, protocolRelative)).toBe(protocolRelative);
+    expect(withBase(protocolRelative, base)).toBe(protocolRelative);
+    expect(withBase(joinURL(base, protocolRelative), base)).toBe(
+      protocolRelative,
+    );
+  });
 });
 
 describe("withoutBase", () => {

@@ -288,7 +288,7 @@ export function cleanDoubleSlashes(input = ""): string {
  * @group utils
  */
 export function withBase(input: string, base: string) {
-  if (isEmptyURL(base) || hasProtocol(input)) {
+  if (isEmptyURL(base) || hasProtocol(input, { acceptRelative: true })) {
     return input;
   }
   const _base = withoutTrailingSlash(base);
@@ -430,6 +430,10 @@ export function joinURL(base: string, ...input: string[]): string {
   let url = base || "";
 
   for (const segment of input.filter((url) => isNonEmptyURL(url))) {
+    if (hasProtocol(segment, { acceptRelative: true })) {
+      url = segment;
+      continue;
+    }
     if (url) {
       // TODO: Handle .. when joining
       const _segment = segment.replace(JOIN_LEADING_SLASH_RE, "");

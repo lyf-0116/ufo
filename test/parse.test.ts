@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseURL, parseHost, parseFilename } from "../src";
+import { parseURL, parseHost, parseFilename, stringifyParsedURL } from "../src";
 
 describe("parseURL", () => {
   const tests = [
@@ -174,6 +174,50 @@ describe("parseURL", () => {
         hash: "",
       },
     },
+    {
+      input: "mailto:a@b",
+      out: {
+        protocol: "mailto:",
+        auth: "",
+        host: "",
+        pathname: "a@b",
+        search: "",
+        hash: "",
+      },
+    },
+    {
+      input: "mailto:foo@example.com?subject=Hello",
+      out: {
+        protocol: "mailto:",
+        auth: "",
+        host: "",
+        pathname: "foo@example.com",
+        search: "?subject=Hello",
+        hash: "",
+      },
+    },
+    {
+      input: "tel:+123456789",
+      out: {
+        protocol: "tel:",
+        auth: "",
+        host: "",
+        pathname: "+123456789",
+        search: "",
+        hash: "",
+      },
+    },
+    {
+      input: "//cdn.example.com/asset.js?version=1",
+      out: {
+        protocol: "",
+        auth: "",
+        host: "cdn.example.com",
+        pathname: "/asset.js",
+        search: "?version=1",
+        hash: "",
+      },
+    },
   ];
 
   for (const t of tests) {
@@ -181,6 +225,33 @@ describe("parseURL", () => {
       expect(structuredClone(parseURL(t.input))).toEqual(t.out);
     });
   }
+
+  test("round-trips opaque schemes without adding an authority separator", () => {
+    for (const input of [
+      "mailto:a@b",
+      "mailto:foo@example.com?subject=Hello",
+      "tel:+123456789",
+      "urn:isbn:9780136091813",
+      "data:text/plain,hello",
+    ]) {
+      expect(stringifyParsedURL(parseURL(input))).toBe(input);
+    }
+  });
+
+  test("marks only true protocol-relative inputs", () => {
+    const protocolRelative = Symbol.for("ufo:protocolRelative");
+
+    expect(
+      (parseURL("//cdn.example.com/a") as Record<symbol, boolean | undefined>)[
+        protocolRelative
+      ],
+    ).toBe(true);
+    expect(
+      (parseURL("mailto:a@b") as Record<symbol, boolean | undefined>)[
+        protocolRelative
+      ],
+    ).toBeUndefined();
+  });
 });
 
 describe("parseHost", () => {

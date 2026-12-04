@@ -69,10 +69,25 @@ export function parseURL(input = "", defaultProto?: string): ParsedURL {
     return defaultProto ? parseURL(defaultProto + input) : parsePath(input);
   }
 
+  const opaqueProtocolMatch = input.match(
+    /^[\s\0]*([\w+.-]{2,}:)(?!\/\/)([\s\S]*)$/,
+  );
+  if (opaqueProtocolMatch) {
+    const [, protocol = "", opaquePath = ""] = opaqueProtocolMatch;
+    const { pathname, search, hash } = parsePath(opaquePath);
+    return {
+      protocol: protocol.toLowerCase(),
+      auth: "",
+      host: "",
+      pathname,
+      search,
+      hash,
+    };
+  }
+
+  const normalizedInput = input.replace(/\\/g, "/");
   const [, protocol = "", auth, hostAndPath = ""] =
-    input
-      .replace(/\\/g, "/")
-      .match(/^[\s\0]*([\w+.-]{2,}:)?\/\/([^/@]+@)?(.*)/) || [];
+    normalizedInput.match(/^[\s\0]*([\w+.-]{2,}:)?\/\/([^/@]+@)?(.*)/) || [];
 
   // eslint-disable-next-line prefer-const
   let [, host = "", path = ""] = hostAndPath.match(/([^#/?]*)(.*)?/) || [];
@@ -90,7 +105,7 @@ export function parseURL(input = "", defaultProto?: string): ParsedURL {
     pathname,
     search,
     hash,
-    [protocolRelative]: !protocol,
+    [protocolRelative]: !protocol && /^[\s\0]*\/\//.test(normalizedInput),
   };
 }
 
@@ -187,10 +202,13 @@ export function stringifyParsedURL(parsed: Partial<ParsedURL>): string {
   const hash = parsed.hash || "";
   const auth = parsed.auth ? parsed.auth + "@" : "";
   const host = parsed.host || "";
-  const proto =
-    parsed.protocol || parsed[protocolRelative]
-      ? (parsed.protocol || "") + "//"
-      : "";
+  let proto = "";
+  if (parsed[protocolRelative]) {
+    proto = (parsed.protocol || "") + "//";
+  } else if (parsed.protocol) {
+    const hasAuthority = Boolean(host || auth || parsed.protocol === "file:");
+    proto = hasAuthority ? parsed.protocol + "//" : parsed.protocol;
+  }
   return proto + auth + host + pathname + search + hash;
 }
 

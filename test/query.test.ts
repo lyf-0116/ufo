@@ -1,5 +1,24 @@
 import { describe, expect, test } from "vitest";
-import { filterQuery, getQuery, withQuery } from "../src";
+import {
+  encodeQueryItem,
+  filterQuery,
+  getQuery,
+  stringifyQuery,
+  withQuery,
+} from "../src";
+
+describe("stringifyQuery null array entries", () => {
+  test("omits null entries instead of encoding the literal value null", () => {
+    expect(stringifyQuery({ tags: ["a", null, "b"] })).toBe("tags=a&tags=b");
+    expect(stringifyQuery({ tags: [null] })).toBe("");
+    expect(encodeQueryItem("tags", ["a", null, "b"])).toBe("tags=a&tags=b");
+    expect(getQuery("?tags=a&tags=b")).toEqual({ tags: ["a", "b"] });
+  });
+
+  test("keeps scalar null behavior as a bare key", () => {
+    expect(stringifyQuery({ tags: null })).toBe("tags");
+  });
+});
 
 describe("withQuery", () => {
   const tests = [
@@ -19,6 +38,12 @@ describe("withQuery", () => {
     },
     { input: "/?foo=1", query: { foo: undefined }, out: "/" },
     { input: "/?foo=1", query: { foo: null }, out: "/?foo" },
+    {
+      input: "/",
+      query: { tags: ["a", null, "b"] },
+      out: "/?tags=a&tags=b",
+    },
+    { input: "/", query: { tags: [null] }, out: "/" },
     {
       input: "/",
       query: { email: "some email.com" },
